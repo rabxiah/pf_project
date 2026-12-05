@@ -167,6 +167,85 @@ string getFeedback(string guess, string answer)
 
 	return feedback;
 }
+void showHistory(string guesses[], string feedback[], int attempts)
+{
+	if (attempts == 0)
+	{
+		return;
+	}
+
+	cout << "Previous guesses:" << endl;
+
+	for (int i = 0; i < attempts; i++)
+	{
+		cout << guesses[i] << " " << feedback[i] << endl;
+	}
+}
+
+
+bool playTurn(string words[], int count, string answer,
+	string guesses[], string feedbacks[], int& tries)
+{
+	string guess;
+
+	cout << "Enter guess " << tries + 1 << " of 6: ";
+	cin >> guess;
+
+	guess = toupper(guess);
+
+	if (!isValidGuess(guess, words, count))
+	{
+		cout << "Invalid guess! Enter a valid 5-letter word."
+			<< endl;
+
+		return false;
+	}
+
+	string feedback = getFeedback(guess, answer);
+
+	guesses[tries] = guess;
+	feedbacks[tries] = feedback;
+
+	tries++;
+
+	cout << "Feedback: " << feedback << endl;
+
+	if (guess == answer)
+	{
+		cout << "Congratulations! You won in "
+			<< tries << " guesses!" << endl;
+
+		return true;
+	}
+
+	return false;
+}
+
+void playGame(string words[], int count, string answer)
+{
+	string guesses[6];
+	string feedbacks[6];
+
+	int tries = 0;
+	bool won = false;
+
+	while (tries < 6 && won == false)
+	{
+		showHistory(guesses, feedbacks, tries);
+
+		won = playTurn(words, count, answer,
+			guesses, feedbacks, tries);
+	}
+
+	showHistory(guesses, feedbacks, tries);
+
+	if (won == false)
+	{
+		cout << "You lost! The answer was: "
+			<< answer << endl;
+	}
+}
+
 
 
 
@@ -205,9 +284,8 @@ int main()
 			<< getFeedback(g[i], a[i]) << endl;
 	}
 
-	cout << "Feedback for APPLE vs " << answer << ": "
-		<< getFeedback("apple", answer) << endl;
-
+	string answer = selectAnswer(words, count, false, "");
+playGame(words, count, answer);
 
 		
 
