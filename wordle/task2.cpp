@@ -111,6 +111,66 @@ bool isValidGuess(string guess, string word[], int count) {
 	return false;
 }
 
+string initializeFeedback()
+{
+	return "-----";
+}
+
+
+void findGreen(string guess, string answer,
+	string& feedback, bool used[])
+{
+	for (int i = 0; i < 5; i++)
+	{
+		if (guess[i] == answer[i])
+		{
+			feedback[i] = 'G';
+			used[i] = true;
+		}
+	}
+}
+
+
+void findYellow(string guess, string answer,
+	string& feedback, bool used[])
+{
+	for (int i = 0; i < 5; i++)
+	{
+		if (feedback[i] == 'G')
+		{
+			continue;
+		}
+
+		for (int j = 0; j < 5; j++)
+		{
+			if (guess[i] == answer[j] && used[j] == false)
+			{
+				feedback[i] = 'Y';
+				used[j] = true;
+				break;
+			}
+		}
+	}
+}
+
+string getFeedback(string guess, string answer)
+{
+	guess = toupper(guess);
+	answer = toupper(answer);
+	string feedback = initializeFeedback();
+
+	bool used[5] = { false, false, false, false, false };
+
+	findGreen(guess, answer, feedback, used);
+
+	findYellow(guess, answer, feedback, used);
+
+	return feedback;
+}
+
+
+
+
 int main()
 {
 	static string words[1000];
@@ -136,6 +196,23 @@ int main()
 	cout << "Test mode answer: "
 		<< selectAnswer(words, count, true, "stone") << endl;
 
-	return 0;
+	cout << "Feedback demo (guess, answer -> feedback):" << endl;
+	string g[] = { "SWEET", "HELLO", "APPLE", "STONE", "TRAIN" };
+	string a[] = { "STONE", "APPLE", "HELLO", "STONE", "CHAIR" };
+	for (int i = 0; i < 5; i++)
+	{
+		cout << "  " << g[i] << ", " << a[i] << " -> "
+			<< getFeedback(g[i], a[i]) << endl;
+	}
+
+	cout << "Feedback for APPLE vs " << answer << ": "
+		<< getFeedback("apple", answer) << endl;
+
+
+		
+
+	return 0;	
+
+
 }
 
