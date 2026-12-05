@@ -98,6 +98,18 @@ string selectAnswer(string words[], int totalWords, bool testMode, string testAn
 		return getRandomAnswer(words, totalWords);
 	}
 }
+bool isValidGuess(string guess, string word[], int count) {
+	guess = toupper(guess);
+	if (!isValidWord(guess)) {
+		return false;
+	}
+	for (int i = 0;i < count;i++) {
+		if (guess == word[i]) {
+			return true;
+		}
+	}
+	return false;
+}
 
 int main()
 {
