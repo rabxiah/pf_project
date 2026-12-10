@@ -341,7 +341,7 @@ void showHistory(string guesses[], string feedback[], int attempts)
 
 
 bool playTurn(string words[], int count, string answer,
-	string guesses[], string feedbacks[], int& tries, char keyboard[])
+	string guesses[], string feedbacks[], int& tries, char keyboard[], bool hardMode)
 {
 	string guess;
 
@@ -357,7 +357,17 @@ bool playTurn(string words[], int count, string answer,
 
 		return false;
 	}
-	string feedback = getFeedback(guess, answer);
+		if (hardMode == true)
+	{
+		string message;
+		if (!followsHardMode(guess, guesses, feedbacks, tries, message))
+		{
+			cout << message << endl;
+			return false;
+		}
+	}
+
+    string feedback = getFeedback(guess, answer);
 	updateKeyboard(keyboard, guess, feedback);
 
 	guesses[tries] = guess;
@@ -378,7 +388,7 @@ bool playTurn(string words[], int count, string answer,
 	return false;
 }
 
-void playGame(string words[], int count, string answer)
+void playGame(string words[], int count, string answer, bool hardMode)
 {
 	string guesses[6];
 	string feedbacks[6];
@@ -399,7 +409,7 @@ void playGame(string words[], int count, string answer)
 		showHistory(guesses, feedbacks, tries);
 
 		won = playTurn(words, count, answer,
-			guesses, feedbacks, tries, keyboard);
+			guesses, feedbacks, tries, keyboard, hardMode);
 	}
 
 	showHistory(guesses, feedbacks, tries);
@@ -419,6 +429,84 @@ void playGame(string words[], int count, string answer)
 		bestStreak, winPercentage, distribution);
 }
 
+int countLetter(string word, char letter)
+{
+	int total = 0;
+	for (int i = 0; i < word.length(); i++)
+	{
+		if (word[i] == letter)
+		{
+			total++;
+		}
+	}
+	return total;
+}
+
+bool followsHardMode(string guess, string guesses[], string feedbacks[],
+	int attempts, string& message)
+{
+	for (int g = 0; g < attempts; g++)
+	{
+		string oldGuess = guesses[g];
+		string oldFeedback = feedbacks[g];
+
+		for (int i = 0; i < 5; i++)
+		{
+			if (oldFeedback[i] == 'G' && guess[i] != oldGuess[i])
+			{
+				message = string("Hard mode: position ") + char('1' + i)
+					+ " must be " + oldGuess[i] + ".";
+				return false;
+			}
+		}
+
+		for (int i = 0; i < 5; i++)
+		{
+			if (oldFeedback[i] == 'G' || oldFeedback[i] == 'Y')
+			{
+				char letter = oldGuess[i];
+
+				int needed = 0;
+				for (int j = 0; j < 5; j++)
+				{
+					if (oldGuess[j] == letter &&
+						(oldFeedback[j] == 'G' || oldFeedback[j] == 'Y'))
+					{
+						needed++;
+					}
+				}
+
+				if (countLetter(guess, letter) < needed)
+				{
+					message = string("Hard mode: guess must contain ")
+						+ letter + (needed > 1 ? " (more than once)." : ".");
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
+bool askHardMode()
+{
+	string choice;
+	while (true)
+	{
+		cout << "Play in hard mode? (y/n): ";
+		cin >> choice;
+
+		if (choice == "y" || choice == "Y")
+		{
+			return true;
+		}
+		if (choice == "n" || choice == "N")
+		{
+			return false;
+		}
+		cout << "Please enter y or n." << endl;
+	}
+}
 
 
 
@@ -456,9 +544,10 @@ int main()
 		cout << "  " << g[i] << ", " << a[i] << " -> "
 			<< getFeedback(g[i], a[i]) << endl;
 	}
+	bool hardMode = askHardMode();
 
 	string answer = selectAnswer(words, count, false, "");
-	playGame(words, count, answer);
+	playGame(words, count, answer, hardMode);
 
 
 
