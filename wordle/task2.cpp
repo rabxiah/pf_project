@@ -2,7 +2,6 @@
 #include<fstream>
 #include<string>
 #include<ctime>
-#include<cctype>
 #include<cstdlib>
 using namespace std;
 
@@ -202,6 +201,129 @@ void displayKeyboard(char keyboard[]) {
 	}
 	cout << endl;
 }
+void initializeStats(int& gamesPlayed, int& gamesWon,
+	int& currentStreak, int& bestStreak,
+	double& winPercentage, int distribution[])
+{
+	gamesPlayed = 0;
+	gamesWon = 0;
+	currentStreak = 0;
+	bestStreak = 0;
+	winPercentage = 0;
+
+	for (int i = 0; i < 6; i++)
+	{
+		distribution[i] = 0;
+	}
+}
+void loadStats(int& gamesPlayed, int& gamesWon,
+	int& currentStreak, int& bestStreak,
+	double& winPercentage, int distribution[])
+{
+	initializeStats(gamesPlayed, gamesWon, currentStreak,
+		bestStreak, winPercentage, distribution);
+
+	ifstream fin("stats.txt");
+
+	if (!fin.good())
+	{
+		return;
+	}
+
+	fin >> gamesPlayed;
+	fin >> gamesWon;
+	fin >> currentStreak;
+	fin >> bestStreak;
+	fin >> winPercentage;
+
+	for (int i = 0; i < 6; i++)
+	{
+		fin >> distribution[i];
+	}
+
+	if (fin.fail())
+	{
+		cout << "Invalid statistics file!" << endl;
+
+		initializeStats(gamesPlayed, gamesWon, currentStreak,
+			bestStreak, winPercentage, distribution);
+	}
+
+	fin.close();
+}
+void updateStats(int& gamesPlayed, int& gamesWon,
+	int& currentStreak, int& bestStreak,
+	double& winPercentage, int distribution[],
+	bool won, int tries)
+{
+	gamesPlayed++;
+
+	if (won == true)
+	{
+		gamesWon++;
+		currentStreak++;
+
+		if (currentStreak > bestStreak)
+		{
+			bestStreak = currentStreak;
+		}
+
+		distribution[tries - 1]++;
+	}
+	else
+	{
+		currentStreak = 0;
+	}
+
+	winPercentage = (gamesWon * 100.0) / gamesPlayed;
+}
+void saveStats(int gamesPlayed, int gamesWon,
+	int currentStreak, int bestStreak,
+	double winPercentage, int distribution[])
+{
+	ofstream fout("stats.txt");
+
+	if (!fout.good())
+	{
+		cout << "Statistics file could not be opened!" << endl;
+		return;
+	}
+
+	fout << gamesPlayed << endl;
+	fout << gamesWon << endl;
+	fout << currentStreak << endl;
+	fout << bestStreak << endl;
+	fout << winPercentage << endl;
+
+	for (int i = 0; i < 6; i++)
+	{
+		fout << distribution[i] << endl;
+	}
+
+	fout.close();
+}
+void displayStats(int gamesPlayed, int gamesWon,
+	int currentStreak, int bestStreak,
+	double winPercentage, int distribution[])
+{
+	cout << endl;
+	cout << "======= WORDLE STATISTICS =======" << endl;
+
+	cout << "Games Played: " << gamesPlayed << endl;
+	cout << "Games Won: " << gamesWon << endl;
+	cout << "Win Percentage: " << winPercentage << "%" << endl;
+	cout << "Current Streak: " << currentStreak << endl;
+	cout << "Best Streak: " << bestStreak << endl;
+
+	cout << "Guess Distribution:" << endl;
+
+	for (int i = 0; i < 6; i++)
+	{
+		cout << i + 1 << ": " << distribution[i] << endl;
+	}
+
+	cout << "=================================" << endl;
+}
 void showHistory(string guesses[], string feedback[], int attempts)
 {
 	if (attempts == 0)
@@ -219,7 +341,7 @@ void showHistory(string guesses[], string feedback[], int attempts)
 
 
 bool playTurn(string words[], int count, string answer,
-	string guesses[], string feedbacks[], int& tries,char keyboard[])
+	string guesses[], string feedbacks[], int& tries, char keyboard[])
 {
 	string guess;
 
@@ -235,8 +357,8 @@ bool playTurn(string words[], int count, string answer,
 
 		return false;
 	}
-string feedback = getFeedback(guess, answer);
-updateKeyboard(keyboard, guess, feedback);
+	string feedback = getFeedback(guess, answer);
+	updateKeyboard(keyboard, guess, feedback);
 
 	guesses[tries] = guess;
 	feedbacks[tries] = feedback;
@@ -244,7 +366,7 @@ updateKeyboard(keyboard, guess, feedback);
 	tries++;
 
 	cout << "Feedback: " << feedback << endl;
-displayKeyboard(keyboard);
+	displayKeyboard(keyboard);
 	if (guess == answer)
 	{
 		cout << "Congratulations! You won in "
@@ -260,17 +382,24 @@ void playGame(string words[], int count, string answer)
 {
 	string guesses[6];
 	string feedbacks[6];
-char keyboard[26];
-initializeKeyboard(keyboard);
+	char keyboard[26];
+	initializeKeyboard(keyboard);
 	int tries = 0;
 	bool won = false;
-
+	int gamesPlayed;
+	int gamesWon;
+	int currentStreak;
+	int bestStreak;
+	double winPercentage;
+	int distribution[6];
+	loadStats(gamesPlayed, gamesWon, currentStreak,
+		bestStreak, winPercentage, distribution);
 	while (tries < 6 && won == false)
 	{
 		showHistory(guesses, feedbacks, tries);
 
 		won = playTurn(words, count, answer,
-    guesses, feedbacks, tries, keyboard);
+			guesses, feedbacks, tries, keyboard);
 	}
 
 	showHistory(guesses, feedbacks, tries);
@@ -280,6 +409,14 @@ initializeKeyboard(keyboard);
 		cout << "You lost! The answer was: "
 			<< answer << endl;
 	}
+	updateStats(gamesPlayed, gamesWon, currentStreak,
+		bestStreak, winPercentage, distribution, won, tries);
+
+	saveStats(gamesPlayed, gamesWon, currentStreak,
+		bestStreak, winPercentage, distribution);
+
+	displayStats(gamesPlayed, gamesWon, currentStreak,
+		bestStreak, winPercentage, distribution);
 }
 
 
@@ -321,11 +458,11 @@ int main()
 	}
 
 	string answer = selectAnswer(words, count, false, "");
-playGame(words, count, answer);
+	playGame(words, count, answer);
 
-		
 
-	return 0;	
+
+	return 0;
 
 
 }
