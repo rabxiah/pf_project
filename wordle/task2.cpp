@@ -167,6 +167,41 @@ string getFeedback(string guess, string answer)
 
 	return feedback;
 }
+void initializeKeyboard(char keyboard[]) {
+	for (int i = 0;i < 26;i++) {
+		keyboard[i] = ' ';
+	}
+}
+void updateKeyboard(char keyboard[], string guess, string feedback) {
+	for (int i = 0;i < 5;i++) {
+		int index = guess[i] - 'A';
+		if (feedback[i] == 'G') {
+			keyboard[index] = 'G';
+		}
+		else if (feedback[i] == 'Y') {
+			if (keyboard[index] != 'G') {
+				keyboard[index] = 'Y';
+			}
+		}
+		else if (feedback[i] == '-') {
+			if (keyboard[index] != 'G' && keyboard[index] != 'Y') {
+				keyboard[index] = '-';
+			}
+		}
+	}
+}
+void displayKeyboard(char keyboard[]) {
+	cout << "keyboard state:" << endl;
+	for (int i = 0;i < 26;i++) {
+		cout << char(i + 'A');
+		if (keyboard[i] != ' ') {
+			cout << "(" << keyboard[i] << ")";
+		}
+		cout << " ";
+
+	}
+	cout << endl;
+}
 void showHistory(string guesses[], string feedback[], int attempts)
 {
 	if (attempts == 0)
@@ -184,7 +219,7 @@ void showHistory(string guesses[], string feedback[], int attempts)
 
 
 bool playTurn(string words[], int count, string answer,
-	string guesses[], string feedbacks[], int& tries)
+	string guesses[], string feedbacks[], int& tries,char keyboard[])
 {
 	string guess;
 
@@ -200,8 +235,8 @@ bool playTurn(string words[], int count, string answer,
 
 		return false;
 	}
-
-	string feedback = getFeedback(guess, answer);
+string feedback = getFeedback(guess, answer);
+updateKeyboard(keyboard, guess, feedback);
 
 	guesses[tries] = guess;
 	feedbacks[tries] = feedback;
@@ -209,7 +244,7 @@ bool playTurn(string words[], int count, string answer,
 	tries++;
 
 	cout << "Feedback: " << feedback << endl;
-
+displayKeyboard(keyboard);
 	if (guess == answer)
 	{
 		cout << "Congratulations! You won in "
@@ -225,7 +260,8 @@ void playGame(string words[], int count, string answer)
 {
 	string guesses[6];
 	string feedbacks[6];
-
+char keyboard[26];
+initializeKeyboard(keyboard);
 	int tries = 0;
 	bool won = false;
 
@@ -234,7 +270,7 @@ void playGame(string words[], int count, string answer)
 		showHistory(guesses, feedbacks, tries);
 
 		won = playTurn(words, count, answer,
-			guesses, feedbacks, tries);
+    guesses, feedbacks, tries, keyboard);
 	}
 
 	showHistory(guesses, feedbacks, tries);
