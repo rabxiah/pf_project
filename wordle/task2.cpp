@@ -339,6 +339,240 @@ void showHistory(string guesses[], string feedback[], int attempts)
 	}
 }
 
+int countLetter(string word, char letter)
+{
+	int total = 0;
+	for (int i = 0; i < word.length(); i++)
+	{
+		if (word[i] == letter)
+		{
+			total++;
+		}
+	}
+	return total;
+}
+
+
+bool followsHardMode(string guess, string guesses[], string feedbacks[],
+	int attempts, string& message)
+{
+	for (int g = 0; g < attempts; g++)
+	{
+		string oldGuess = guesses[g];
+		string oldFeedback = feedbacks[g];
+
+		for (int i = 0; i < 5; i++)
+		{
+			if (oldFeedback[i] == 'G' && guess[i] != oldGuess[i])
+			{
+				message = string("Hard mode: position ") + char('1' + i)
+					+ " must be " + oldGuess[i] + ".";
+				return false;
+			}
+		}
+
+		for (int i = 0; i < 5; i++)
+		{
+			if (oldFeedback[i] == 'G' || oldFeedback[i] == 'Y')
+			{
+				char letter = oldGuess[i];
+
+				int needed = 0;
+				for (int j = 0; j < 5; j++)
+				{
+					if (oldGuess[j] == letter &&
+						(oldFeedback[j] == 'G' || oldFeedback[j] == 'Y'))
+					{
+						needed++;
+					}
+				}
+
+				if (countLetter(guess, letter) < needed)
+				{
+					message = string("Hard mode: guess must contain ")
+						+ letter + (needed > 1 ? " (more than once)." : ".");
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
+bool askHardMode()
+{
+	string choice;
+	while (true)
+	{
+		cout << "Play in hard mode? (y/n): ";
+		cin >> choice;
+
+		if (choice == "y" || choice == "Y")
+		{
+			return true;
+		}
+		if (choice == "n" || choice == "N")
+		{
+			return false;
+		}
+		cout << "Please enter y or n." << endl;
+	}
+}
+
+
+bool isConsistent(string candidate, string guess, string feedback)
+{
+	return getFeedback(guess, candidate) == feedback;
+}
+
+int findPossible(string words[], int count, string guesses[],
+	string feedbacks[], int attempts, string possible[])
+{
+	int possibleCount = 0;
+
+	for (int i = 0; i < count; i++)
+	{
+		bool fits = true;
+
+		for (int g = 0; g < attempts; g++)
+		{
+			if (!isConsistent(words[i], guesses[g], feedbacks[g]))
+			{
+				fits = false;
+				break;
+			}
+		}
+
+		if (fits == true)
+		{
+			possible[possibleCount] = words[i];
+			possibleCount++;
+		}
+	}
+	return possibleCount;
+}
+
+int feedbackToIndex(string feedback)
+{
+	int index = 0;
+	for (int i = 0; i < 5; i++)
+	{
+		index = index * 3;
+		if (feedback[i] == 'G')
+		{
+			index = index + 2;
+		}
+		else if (feedback[i] == 'Y')
+		{
+			index = index + 1;
+		}
+	}
+	return index;
+}
+
+int worstCase(string guess, string possible[], int possibleCount)
+{
+	int groups[243];
+	for (int i = 0; i < 243; i++)
+	{
+		groups[i] = 0;
+	}
+
+	for (int i = 0; i < possibleCount; i++)
+	{
+		groups[feedbackToIndex(getFeedback(guess, possible[i]))]++;
+	}
+
+	int worst = 0;
+	for (int i = 0; i < 243; i++)
+	{
+		if (groups[i] > worst)
+		{
+			worst = groups[i];
+		}
+	}
+	return worst;
+}
+
+bool isInList(string word, string list[], int listCount)
+{
+	for (int i = 0; i < listCount; i++)
+	{
+		if (list[i] == word)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+string suggestGuess(string words[], int count, string possible[],
+	int possibleCount, int& bestWorst)
+{
+	string best = "";
+	bestWorst = 0;
+
+	for (int i = 0; i < count; i++)
+	{
+		int worst = worstCase(words[i], possible, possibleCount);
+
+		bool better = false;
+		if (best == "" || worst < bestWorst)
+		{
+			better = true;
+		}
+		else if (worst == bestWorst &&
+			isInList(words[i], possible, possibleCount) &&
+			!isInList(best, possible, possibleCount))
+		{
+			better = true;
+		}
+
+		if (better == true)
+		{
+			best = words[i];
+			bestWorst = worst;
+		}
+	}
+	return best;
+}
+
+void showHint(string words[], int count, string guesses[],
+	string feedbacks[], int attempts)
+{
+	string possible[1000];
+	int possibleCount = findPossible(words, count, guesses,
+		feedbacks, attempts, possible);
+
+	if (possibleCount == 0)
+	{
+		cout << "No words in the list fit the feedback so far." << endl;
+		return;
+	}
+
+	cout << "Possible words (" << possibleCount << "):" << endl;
+	for (int i = 0; i < possibleCount; i++)
+	{
+		cout << possible[i] << " ";
+		if ((i + 1) % 10 == 0)
+		{
+			cout << endl;
+		}
+	}
+	cout << endl;
+
+	int bestWorst;
+	string suggestion = suggestGuess(words, count, possible,
+		possibleCount, bestWorst);
+
+	cout << "Suggested guess: " << suggestion << endl;
+	cout << "Worst case: " << bestWorst << " possible word(s) left."
+		<< endl;
+}
+
+
+
+
 
 bool playTurn(string words[], int count, string answer,
 	string guesses[], string feedbacks[], int& tries, char keyboard[], bool hardMode)
@@ -349,6 +583,12 @@ bool playTurn(string words[], int count, string answer,
 	cin >> guess;
 
 	guess = toupper(guess);
+
+	if (guess == "HINT")
+	{
+		showHint(words, count, guesses, feedbacks, tries);
+		return false;
+	}
 
 	if (!isValidGuess(guess, words, count))
 	{
@@ -429,84 +669,7 @@ void playGame(string words[], int count, string answer, bool hardMode)
 		bestStreak, winPercentage, distribution);
 }
 
-int countLetter(string word, char letter)
-{
-	int total = 0;
-	for (int i = 0; i < word.length(); i++)
-	{
-		if (word[i] == letter)
-		{
-			total++;
-		}
-	}
-	return total;
-}
 
-bool followsHardMode(string guess, string guesses[], string feedbacks[],
-	int attempts, string& message)
-{
-	for (int g = 0; g < attempts; g++)
-	{
-		string oldGuess = guesses[g];
-		string oldFeedback = feedbacks[g];
-
-		for (int i = 0; i < 5; i++)
-		{
-			if (oldFeedback[i] == 'G' && guess[i] != oldGuess[i])
-			{
-				message = string("Hard mode: position ") + char('1' + i)
-					+ " must be " + oldGuess[i] + ".";
-				return false;
-			}
-		}
-
-		for (int i = 0; i < 5; i++)
-		{
-			if (oldFeedback[i] == 'G' || oldFeedback[i] == 'Y')
-			{
-				char letter = oldGuess[i];
-
-				int needed = 0;
-				for (int j = 0; j < 5; j++)
-				{
-					if (oldGuess[j] == letter &&
-						(oldFeedback[j] == 'G' || oldFeedback[j] == 'Y'))
-					{
-						needed++;
-					}
-				}
-
-				if (countLetter(guess, letter) < needed)
-				{
-					message = string("Hard mode: guess must contain ")
-						+ letter + (needed > 1 ? " (more than once)." : ".");
-					return false;
-				}
-			}
-		}
-	}
-	return true;
-}
-
-bool askHardMode()
-{
-	string choice;
-	while (true)
-	{
-		cout << "Play in hard mode? (y/n): ";
-		cin >> choice;
-
-		if (choice == "y" || choice == "Y")
-		{
-			return true;
-		}
-		if (choice == "n" || choice == "N")
-		{
-			return false;
-		}
-		cout << "Please enter y or n." << endl;
-	}
-}
 
 
 
