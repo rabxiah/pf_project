@@ -13,6 +13,11 @@ void creatFile() {
 	}
 	fin.close();
 	ofstream fout("words.txt");
+	if (!fout.good())
+{
+    cout << "Error: Word file could not be created!" << endl;
+    return;
+}
 	fout << "apple" << endl;
 	fout << "chair" << endl;
 	fout << "hello" << endl;
@@ -68,6 +73,14 @@ void loadWords(string words[], int& count) {
 		count++;
 	}
 	fin.close();
+	if (count == 0)
+{
+    cout << "Error: Word file is empty or contains no valid words!" << endl;
+}
+else
+{
+    cout << count << " valid words loaded successfully." << endl;
+}
 }
 
 
@@ -240,8 +253,36 @@ void loadStats(int& gamesPlayed, int& gamesWon,
 	{
 		fin >> distribution[i];
 	}
+	bool invalid = false;
 
-	if (fin.fail())
+if (gamesPlayed < 0 || gamesWon < 0 ||
+    gamesWon > gamesPlayed ||
+    currentStreak < 0 || bestStreak < 0 ||
+    currentStreak > bestStreak ||
+    bestStreak > gamesWon ||
+    winPercentage < 0 || winPercentage > 100)
+{
+    invalid = true;
+}
+
+int totalWins = 0;
+
+for (int i = 0; i < 6; i++)
+{
+    if (distribution[i] < 0)
+    {
+        invalid = true;
+    }
+
+    totalWins += distribution[i];
+}
+
+if (totalWins != gamesWon)
+{
+    invalid = true;
+}
+
+	if (fin.fail() || invalid)
 	{
 		cout << "Invalid statistics file!" << endl;
 
@@ -580,7 +621,10 @@ bool playTurn(string words[], int count, string answer,
 	string guess;
 
 	cout << "Enter guess " << tries + 1 << " of 6: ";
-	cin >> guess;
+	if (!getline(cin, guess))
+{
+    return false;
+}
 
 	guess = toupper(guess);
 
@@ -645,12 +689,18 @@ void playGame(string words[], int count, string answer, bool hardMode)
 	loadStats(gamesPlayed, gamesWon, currentStreak,
 		bestStreak, winPercentage, distribution);
 	while (tries < 6 && won == false)
-	{
-		showHistory(guesses, feedbacks, tries);
+{
+    showHistory(guesses, feedbacks, tries);
 
-		won = playTurn(words, count, answer,
-			guesses, feedbacks, tries, keyboard, hardMode);
-	}
+    won = playTurn(words, count, answer,
+        guesses, feedbacks, tries, keyboard, hardMode);
+
+    if (cin.fail())
+    {
+        cout << "Game ended due to input failure." << endl;
+        return;
+    }
+}
 
 	showHistory(guesses, feedbacks, tries);
 
@@ -668,7 +718,49 @@ void playGame(string words[], int count, string answer, bool hardMode)
 	displayStats(gamesPlayed, gamesWon, currentStreak,
 		bestStreak, winPercentage, distribution);
 }
+void displayMenu()
+{
+    cout << "\n======= WORDLE GAME =======" << endl;
+    cout << "1. Play Normal Mode" << endl;
+    cout << "2. Play Hard Mode" << endl;
+    cout << "3. Test Mode" << endl;
+    cout << "4. View Statistics" << endl;
+    cout << "5. Quit" << endl;
+    cout << "Enter your choice: ";
+}
+int getMenuChoice()
+{
+    string choice;
 
+    if (!getline(cin >> ws, choice))
+    {
+        return 5;
+    }
+
+    if (choice == "1" || choice == "2" ||
+        choice == "3" || choice == "4" ||
+        choice == "5")
+    {
+        return choice[0] - '0';
+    }
+
+    return 0;
+}
+void showSavedStats()
+{
+    int gamesPlayed;
+    int gamesWon;
+    int currentStreak;
+    int bestStreak;
+    double winPercentage;
+    int distribution[6];
+
+    loadStats(gamesPlayed, gamesWon, currentStreak,
+        bestStreak, winPercentage, distribution);
+
+    displayStats(gamesPlayed, gamesWon, currentStreak,
+        bestStreak, winPercentage, distribution);
+}
 
 
 
@@ -690,32 +782,55 @@ int main()
 
 	initializeRandom();
 
-	cout << "Random answers (3 games):" << endl;
-	for (int i = 0; i < 3; i++)
+	int choice = 0;
+
+	while (choice != 5)
 	{
-		cout << "  " << selectAnswer(words, count, false, "") << endl;
+		displayMenu();
+		choice = getMenuChoice();
+
+		if (choice == 1)
+		{
+			string answer = selectAnswer(words, count, false, "");
+			playGame(words, count, answer, false);
+		}
+		else if (choice == 2)
+		{
+			string answer = selectAnswer(words, count, false, "");
+			playGame(words, count, answer, true);
+		}
+		else if (choice == 3)
+		{
+			string testAnswer;
+
+			cout << "Enter a fixed answer: ";
+			getline(cin, testAnswer);
+
+			testAnswer = toupper(testAnswer);
+
+			if (isValidGuess(testAnswer, words, count))
+			{
+				string answer = selectAnswer(words, count, true, testAnswer);
+				playGame(words, count, answer, false);
+			}
+			else
+			{
+				cout << "Invalid test answer!" << endl;
+			}
+		}
+		else if (choice == 4)
+		{
+			showSavedStats();
+		}
+		else if (choice == 5)
+		{
+			cout << "Thank you for playing Wordle!" << endl;
+		}
+		else
+		{
+			cout << "Invalid choice! Try again." << endl;
+		}
 	}
-
-	cout << "Test mode answer: "
-		<< selectAnswer(words, count, true, "stone") << endl;
-
-	cout << "Feedback demo (guess, answer -> feedback):" << endl;
-	string g[] = { "SWEET", "HELLO", "APPLE", "STONE", "TRAIN" };
-	string a[] = { "STONE", "APPLE", "HELLO", "STONE", "CHAIR" };
-	for (int i = 0; i < 5; i++)
-	{
-		cout << "  " << g[i] << ", " << a[i] << " -> "
-			<< getFeedback(g[i], a[i]) << endl;
-	}
-	bool hardMode = askHardMode();
-
-	string answer = selectAnswer(words, count, false, "");
-	playGame(words, count, answer, hardMode);
-
-
 
 	return 0;
-
-
 }
-
